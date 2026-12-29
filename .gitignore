@@ -1,0 +1,26 @@
+# Build artifacts
+dist/
+build/dist_new/
+build/StrataMonitor/
+build/work/
+__pycache__/
+*.pyc
+
+# Local config / state
+config.json
+tray_view.json
+lang.json
+monitor.log
+nul
+backups/
+
+# Sensor host build output
+sensor_host/bin/
+sensor_host/bin_net472/
+sensor_host/obj/
+sensor_host/*.exe
+sensor_host/libs/
+
+# APK build output
+apk/out/
+apk/res/drawable/icon.png

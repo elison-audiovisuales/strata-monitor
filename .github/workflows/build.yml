@@ -1,0 +1,37 @@
+name: build-linux
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pystray pywebview psutil pillow pyinstaller
+      - name: Build Linux binary
+        run: >
+          pyinstaller --onefile --windowed --name StrataMonitor-linux
+          --hidden-import psutil
+          --add-data "index.html:." --add-data "i18n.js:."
+          --add-data "manifest.webmanifest:." --add-data "sw.js:."
+          --add-data "icon-192.png:." --add-data "icon-512.png:."
+          --add-data "apple-touch-icon.png:."
+          monitor_app.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StrataMonitor-linux
+          path: dist/StrataMonitor-linux
+      - name: Attach to release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/StrataMonitor-linux --clobber

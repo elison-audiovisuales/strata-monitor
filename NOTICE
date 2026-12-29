@@ -1,0 +1,11 @@
+Third-party components
+======================
+
+Strata Monitor bundles and/or references the following third-party components:
+
+- **LibreHardwareMonitorLib** (LibreHardwareMonitor) — Mozilla Public License
+  2.0 (MPL-2.0). Used by `sensor_host/StrataSensorHost` to read hardware
+  sensors; its DLL is redistributed inside `StrataSensorHost-<ver>-windows.zip`.
+  Upstream / source: https://github.com/librehardwaremonitor/LibreHardwareMonitor
+
+All other code in this repository is MIT-licensed (see `LICENSE`).
