@@ -132,6 +132,9 @@ try:
                 _cores = per
             except Exception:
                 pass
+            # Los contadores de Windows son caros (lanzan procesos externos).
+            # Actualizarlos sin pausa crea carga constante de CPU.
+            time.sleep(2)
     threading.Thread(target=_sample, daemon=True).start()
 except ImportError:
     pass

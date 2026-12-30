@@ -191,6 +191,15 @@ TRAYLANGPATH = os.path.join(APPDIR, "lang.json")
 LANGS = [("es", "Español"), ("en", "English"), ("zh", "中文"),
          ("fr", "Français"), ("pt", "Português"), ("it", "Italiano")]
 
+START_I18N = {
+    "es": {"subtitle":"Panel del motor de inferencia local", "llm":"URL del LLM (Strata)", "port":"Puerto del monitor", "auto":"Iniciar con Windows", "start":"Guardar y arrancar", "stop":"Parar", "open":"Abrir panel", "mobile":"Conectar la APK del móvil", "copy":"Copiar URL", "qr":"Actualizar QR", "lang":"Idioma"},
+    "en": {"subtitle":"Local inference engine panel", "llm":"LLM URL (Strata)", "port":"Monitor port", "auto":"Start with Windows", "start":"Save and start", "stop":"Stop", "open":"Open panel", "mobile":"Connect the mobile APK", "copy":"Copy URL", "qr":"Refresh QR", "lang":"Language"},
+    "fr": {"subtitle":"Panneau du moteur d'inférence local", "llm":"URL du LLM (Strata)", "port":"Port du moniteur", "auto":"Démarrer avec Windows", "start":"Enregistrer et démarrer", "stop":"Arrêter", "open":"Ouvrir le panneau", "mobile":"Connecter l'APK mobile", "copy":"Copier l'URL", "qr":"Actualiser le QR", "lang":"Langue"},
+    "pt": {"subtitle":"Painel do motor de inferência local", "llm":"URL do LLM (Strata)", "port":"Porta do monitor", "auto":"Iniciar com o Windows", "start":"Guardar e iniciar", "stop":"Parar", "open":"Abrir painel", "mobile":"Ligar a APK móvel", "copy":"Copiar URL", "qr":"Atualizar QR", "lang":"Idioma"},
+    "it": {"subtitle":"Pannello del motore di inferenza locale", "llm":"URL LLM (Strata)", "port":"Porta del monitor", "auto":"Avvia con Windows", "start":"Salva e avvia", "stop":"Ferma", "open":"Apri pannello", "mobile":"Collega l'APK mobile", "copy":"Copia URL", "qr":"Aggiorna QR", "lang":"Lingua"},
+    "zh": {"subtitle":"本地推理引擎面板", "llm":"LLM 地址（Strata）", "port":"监控端口", "auto":"随 Windows 启动", "start":"保存并启动", "stop":"停止", "open":"打开面板", "mobile":"连接移动 APK", "copy":"复制网址", "qr":"更新二维码", "lang":"语言"},
+}
+
 
 def read_lang():
     try:
@@ -475,21 +484,23 @@ def run_gui():
     f_t = ("Segoe UI", 13, "bold")
     f_n = ("Segoe UI", 10)
     f_s = ("Segoe UI", 9)
+    start_lang = read_lang()
+    sv = {k: tk.StringVar(value=v) for k, v in START_I18N[start_lang].items()}
 
     tk.Label(root, text="Strata Monitor", font=f_t, fg=acc, bg="#0b0e17").pack(pady=(16, 2))
-    tk.Label(root, text="Panel del motor de inferencia local", font=f_s, fg=mut,
+    tk.Label(root, textvariable=sv["subtitle"], font=f_s, fg=mut,
              bg="#0b0e17").pack(pady=(0, 12))
 
     form = tk.Frame(root, bg="#0b0e17")
     form.pack(padx=24, fill="x")
 
-    tk.Label(form, text="URL del LLM (Strata)", font=f_n, fg=fg, bg="#0b0e17").pack(anchor="w")
+    tk.Label(form, textvariable=sv["llm"], font=f_n, fg=fg, bg="#0b0e17").pack(anchor="w")
     e_url = tk.Entry(form, font=f_n, bg="#141827", fg=fg, insertbackground=fg,
                      relief="flat")
     e_url.insert(0, llm)
     e_url.pack(fill="x", pady=(2, 10), ipady=5)
 
-    tk.Label(form, text="Puerto del monitor", font=f_n, fg=fg, bg="#0b0e17").pack(anchor="w")
+    tk.Label(form, textvariable=sv["port"], font=f_n, fg=fg, bg="#0b0e17").pack(anchor="w")
     e_port = tk.Entry(form, font=f_n, bg="#141827", fg=fg, insertbackground=fg, relief="flat")
     e_port.insert(0, str(port))
     e_port.pack(fill="x", pady=(2, 10), ipady=5)
@@ -502,7 +513,7 @@ def run_gui():
         auto.set(True)
     except Exception:
         pass
-    tk.Checkbutton(form, text="Iniciar con Windows", variable=auto, font=f_n, fg=fg,
+    tk.Checkbutton(form, textvariable=sv["auto"], variable=auto, font=f_n, fg=fg,
                    bg="#0b0e17", selectcolor="#141827", activebackground="#0b0e17",
                    activeforeground=fg).pack(anchor="w", pady=(0, 6))
 
@@ -544,13 +555,30 @@ def run_gui():
     bstyle = dict(font=("Segoe UI", 10, "bold"), relief="flat", cursor="hand2",
                   bg="#1b2136", fg=fg, activebackground="#252c48", activeforeground=fg,
                   padx=14, pady=6)
-    tk.Button(btns, text="Guardar y arrancar", command=start_monitor, **bstyle).pack(side="left", padx=4)
-    tk.Button(btns, text="Parar", command=stop_monitor, **bstyle).pack(side="left", padx=4)
-    tk.Button(btns, text="Abrir panel", command=open_panel, **bstyle).pack(side="left", padx=4)
+    tk.Button(btns, textvariable=sv["start"], command=start_monitor, **bstyle).pack(side="left", padx=4)
+    tk.Button(btns, textvariable=sv["stop"], command=stop_monitor, **bstyle).pack(side="left", padx=4)
+    tk.Button(btns, textvariable=sv["open"], command=open_panel, **bstyle).pack(side="left", padx=4)
+
+    def change_start_lang(_=None):
+        code = lang_box.get().split(" ", 1)[0]
+        if code not in START_I18N:
+            return
+        write_lang(code)
+        for key, value in START_I18N[code].items():
+            sv[key].set(value)
+
+    lang_row = tk.Frame(form, bg="#0b0e17")
+    lang_row.pack(fill="x", pady=(2, 8))
+    tk.Label(lang_row, textvariable=sv["lang"], font=f_n, fg=fg, bg="#0b0e17").pack(side="left")
+    lang_box = ttk.Combobox(lang_row, state="readonly", width=14,
+                            values=[f"{c} {name}" for c, name in LANGS])
+    lang_box.set(f"{start_lang} {dict(LANGS)[start_lang]}")
+    lang_box.bind("<<ComboboxSelected>>", change_start_lang)
+    lang_box.pack(side="right")
 
     # ---- apartado para conectar la APK del móvil ----
     import urllib.parse
-    apk = tk.LabelFrame(root, text=" Conectar la APK del móvil ", bg="#0b0e17",
+    apk = tk.LabelFrame(root, text=" " + START_I18N[start_lang]["mobile"] + " ", bg="#0b0e17",
                         fg="#38e1ff", font=f_n)
     apk.pack(fill="x", padx=16, pady=(0, 6))
     url_lbl = tk.Label(apk, text="", bg="#0b0e17", fg=fg, font=("Consolas", 11, "bold"))
@@ -579,8 +607,8 @@ def run_gui():
         root.clipboard_clear()
         root.clipboard_append(url_lbl.cget("text"))
 
-    tk.Button(crow, text="Copiar URL", command=copy_url, **bstyle).pack(side="left", padx=4)
-    tk.Button(crow, text="Actualizar QR", command=refresh_qr, **bstyle).pack(side="left", padx=4)
+    tk.Button(crow, textvariable=sv["copy"], command=copy_url, **bstyle).pack(side="left", padx=4)
+    tk.Button(crow, textvariable=sv["qr"], command=refresh_qr, **bstyle).pack(side="left", padx=4)
     refresh_qr()
 
     tk.Label(root, text="El panel PWA se instala en el móvil desde Chrome (menú → Instalar app).",
