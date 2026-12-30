@@ -72,18 +72,26 @@ def _cpu_util_total():
     now = time.time()
     if _util[0] is not None and now - _util_at[0] < 10:
         return _util[0]
-    try:
-        r = subprocess.run(
-            ["typeperf", "\\Información del procesador(_Total)\\% de utilidad del procesador",
-             "-sc", "1", "-si", "1"], capture_output=True, timeout=8,
-            creationflags=_NO_WIN)
-        txt = r.stdout.decode("utf-8", "replace")
-        vals = re.findall(r'"(-?\d+\.?\d*)"\s*$', txt, re.M)
-        if vals:
-            _util[0] = max(0.0, min(100.0, float(vals[-1])))
-            _util_at[0] = now
-    except Exception:
-        pass
+    # Los nombres de los contadores de rendimiento están localizados.
+    # Probar inglés primero permite que funcione en la mayoría de equipos;
+    # el segundo intento mantiene compatibilidad con Windows en español.
+    paths = (
+        "\\Processor Information(_Total)\\% Processor Utility",
+        "\\Información del procesador(_Total)\\% de utilidad del procesador",
+    )
+    for path in paths:
+        try:
+            r = subprocess.run(
+                ["typeperf", path, "-sc", "1", "-si", "1"],
+                capture_output=True, timeout=8, creationflags=_NO_WIN)
+            txt = r.stdout.decode("utf-8", "replace")
+            vals = re.findall(r'"(-?\d+\.?\d*)"\s*$', txt, re.M)
+            if vals:
+                _util[0] = max(0.0, min(100.0, float(vals[-1])))
+                _util_at[0] = now
+                break
+        except Exception:
+            continue
     return _util[0]
 
 try:
