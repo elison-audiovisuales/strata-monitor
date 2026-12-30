@@ -648,9 +648,12 @@ function cpuFrame(dt){
 let tPrev=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-tPrev)/1000); tPrev=now;
-  if(!net.paused) netFrame(dt, now);
-  cpuFrame(dt);
-  requestAnimationFrame(loop);
+  if(!document.hidden){
+    if(!net.paused) netFrame(dt, now);
+    cpuFrame(dt);
+  }
+  // 30 FPS es suficiente para este panel y reduce la carga del WebView.
+  setTimeout(()=>requestAnimationFrame(loop), 33);
 }
 
 /* ============ datos ============ */
