@@ -60,11 +60,31 @@ STATIC = {
 }
 
 # --- CPU por nucleo (thread de muestreo) ---
-# Las lecturas se hacen con psutil. Las versiones anteriores lanzaban
-# typeperf y PowerShell en cada muestra, lo que mantenía procesos externos
-# activos y provocaba picos de CPU incluso con el monitor minimizado.
+# El total (_util) usa la misma métrica que el Administrador de tareas.
+# Se conserva typeperf para mantener esa paridad, pero se cachea durante
+# 10 segundos: ya no se lanza un proceso externo en cada muestra.
 _cores = []
 _util = [None]
+_util_at = [0.0]
+_tp_factor = [None]
+
+def _cpu_util_total():
+    now = time.time()
+    if _util[0] is not None and now - _util_at[0] < 10:
+        return _util[0]
+    try:
+        r = subprocess.run(
+            ["typeperf", "\\Información del procesador(_Total)\\% de utilidad del procesador",
+             "-sc", "1", "-si", "1"], capture_output=True, timeout=8,
+            creationflags=_NO_WIN)
+        txt = r.stdout.decode("utf-8", "replace")
+        vals = re.findall(r'"(-?\d+\.?\d*)"\s*$', txt, re.M)
+        if vals:
+            _util[0] = max(0.0, min(100.0, float(vals[-1])))
+            _util_at[0] = now
+    except Exception:
+        pass
+    return _util[0]
 
 try:
     import psutil
@@ -72,12 +92,16 @@ try:
         global _cores
         while True:
             try:
-                # El intervalo bloqueante evita sondear en bucle y no crea
-                # ningún proceso hijo. El total se calcula de las mismas
-                # muestras por hilo para que ambos indicadores sean coherentes.
+                # psutil proporciona las barras por hilo sin procesos hijos.
                 per = psutil.cpu_percent(interval=1.0, percpu=True)
                 _cores = [max(0.0, min(100.0, v)) for v in per]
-                _util[0] = (sum(_cores) / len(_cores)) if _cores else None
+                util = _cpu_util_total()
+                mean = (sum(_cores) / len(_cores)) if _cores else 0
+                if util is not None and mean > 0.05:
+                    raw = min(4.0, max(1.0, util / mean))
+                    _tp_factor[0] = (raw if _tp_factor[0] is None
+                                     else 0.85 * _tp_factor[0] + 0.15 * raw)
+                    _cores = [min(100.0, v * _tp_factor[0]) for v in _cores]
             except Exception:
                 pass
             time.sleep(3)
